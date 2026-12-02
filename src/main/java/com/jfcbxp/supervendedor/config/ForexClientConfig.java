@@ -16,6 +16,7 @@ import reactivefeign.webclient.WebReactiveOptions;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.Locale;
 
 @Configuration
 public class ForexClientConfig {
@@ -59,8 +60,13 @@ public class ForexClientConfig {
     public ReactiveStatusHandler reactiveStatusHandler() {
         return ReactiveStatusHandlers.throwOnStatus(
                 (status) -> (status == 500),
-                (methodKey, response) ->
-                        new RetryableException(response.status(), "", null, Date.from(Instant.EPOCH), null));
+                (methodKey, response) -> {
+                    // A failure response can follow a committed quote, so quote creation must not retry automatically.
+                    if (methodKey.toLowerCase(Locale.ROOT).contains("orcamento")) {
+                        return new IllegalStateException("Protheus returned HTTP 500 while creating a quote.");
+                    }
+                    return new RetryableException(response.status(), "", null, Date.from(Instant.EPOCH), null);
+                });
     }
 
     @Bean
