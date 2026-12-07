@@ -30,6 +30,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	Local xResultadoJson := NIL
 	Local nItem := 0
 	Local nQuantidade := 0
+	Local nQtd := 0
 	Local nPreco := 0
 	Local nTotal := 0
 	Local lSucesso := .F.
@@ -131,6 +132,16 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 			If !SB1->(DbSeek(xFilial("SB1") + PadR(cCodigoProduto, TamSX3("B1_COD")[1])))
 				cErro := "Produto nao encontrado: " + cCodigoProduto
 				Exit
+			EndIf
+			If SB1->B1_LOTVEN > 0
+				If nQuantidade < SB1->B1_LOTVEN
+					nQuantidade := SB1->B1_LOTVEN
+				EndIf
+				nQtd := Mod(nQuantidade, SB1->B1_LOTVEN)
+				If nQtd <> 0
+					nQuantidade := Int(nQuantidade / SB1->B1_LOTVEN) * SB1->B1_LOTVEN
+					nQuantidade += SB1->B1_LOTVEN
+				EndIf
 			EndIf
 
 			DbSelectArea("SB0")

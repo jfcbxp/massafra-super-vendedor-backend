@@ -2,6 +2,7 @@ package com.jfcbxp.supervendedor.config;
 
 import feign.RetryableException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import reactivefeign.ReactiveOptions;
@@ -13,6 +14,7 @@ import reactivefeign.retry.BasicReactiveRetryPolicy;
 import reactivefeign.retry.ReactiveRetryPolicy;
 import reactivefeign.webclient.WebReactiveOptions;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
@@ -44,14 +46,17 @@ public class ForexClientConfig {
     }
 
     @Bean
-    public ReactiveHttpRequestInterceptor apiKeyIntercepter() {
-        return ReactiveHttpRequestInterceptors.addHeader(API_KEY_HEADER, API_KEY_HEADER);
+    @ConditionalOnProperty(name = "BASE_PROTHEUS_API_KEY")
+    public ReactiveHttpRequestInterceptor apiKeyInterceptor(
+            @Value("${BASE_PROTHEUS_API_KEY}") String apiKey
+    ) {
+        return ReactiveHttpRequestInterceptors.addHeader(API_KEY_HEADER, apiKey);
     }
 
     @Bean
     public ReactiveHttpRequestInterceptor basicAuthInterceptor() {
         String authHeader = "Basic " + Base64.getEncoder()
-                .encodeToString((user + ":" + pass).getBytes());
+                .encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
         return ReactiveHttpRequestInterceptors.addHeader("Authorization", authHeader);
     }
 
