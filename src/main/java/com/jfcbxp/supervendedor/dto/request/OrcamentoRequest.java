@@ -2,6 +2,7 @@ package com.jfcbxp.supervendedor.dto.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -23,6 +24,9 @@ public class OrcamentoRequest implements Serializable {
     private String codigoCliente;
 
     private String lojaCliente;
+
+    @NotBlank
+    private String empresa;
 
     @NotEmpty
     @Size(max = 50)

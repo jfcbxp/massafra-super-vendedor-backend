@@ -18,13 +18,13 @@ public class CarteiraResourceImpl implements CarteiraResource {
     private final CarteiraService service;
 
     @Override
-    public ResponseEntity<Flux<CarteiraResponse>> buscarCarteira(String codigo,String codigoVendedor) {
-        return ResponseEntity.ok(service.buscarCarteira(codigo,codigoVendedor));
+    public ResponseEntity<Flux<CarteiraResponse>> buscarCarteira(String codigo, String codigoVendedor, String empresa) {
+        return ResponseEntity.ok(service.buscarCarteira(codigo, codigoVendedor, empresa));
     }
 
     @Override
-    public ResponseEntity<Mono<TotalizadorCarteiraResponse>> buscarTotalizador(String codigo, String codigoVendedor) {
-        return ResponseEntity.ok(service.buscarTotalizador(codigo,codigoVendedor)) ;
+    public ResponseEntity<Mono<TotalizadorCarteiraResponse>> buscarTotalizador(String codigo, String codigoVendedor, String empresa) {
+        return ResponseEntity.ok(service.buscarTotalizador(codigo, codigoVendedor, empresa));
     }
 
 

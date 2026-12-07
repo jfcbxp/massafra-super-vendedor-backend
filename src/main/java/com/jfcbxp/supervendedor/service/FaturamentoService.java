@@ -10,8 +10,8 @@ import java.time.LocalDate;
 
 public interface FaturamentoService {
 
-    Flux<FaturamentoResponse> buscarFaturamento(String codigoVendedor, LocalDate emissao);
-    Flux<FaturamentoProgressResponse> buscarProgresso(String codigoVendedor);
-    Mono<TotalizadorFaturamentoResponse> buscarTotalizadorDiario(String codigoVendedor, LocalDate emissao);
-    Mono<TotalizadorFaturamentoResponse> buscarTotalizadorMensal(String codigoVendedor);
+    Flux<FaturamentoResponse> buscarFaturamento(String codigoVendedor, LocalDate emissao, String empresa);
+    Flux<FaturamentoProgressResponse> buscarProgresso(String codigoVendedor, String empresa);
+    Mono<TotalizadorFaturamentoResponse> buscarTotalizadorDiario(String codigoVendedor, LocalDate emissao, String empresa);
+    Mono<TotalizadorFaturamentoResponse> buscarTotalizadorMensal(String codigoVendedor, String empresa);
 }

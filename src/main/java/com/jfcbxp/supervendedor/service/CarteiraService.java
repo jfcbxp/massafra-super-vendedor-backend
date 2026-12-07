@@ -7,7 +7,7 @@ import reactor.core.publisher.Mono;
 
 public interface CarteiraService {
 
-    Flux<CarteiraResponse> buscarCarteira(String codigo,String codigoVendedor);
-    Mono<TotalizadorCarteiraResponse> buscarTotalizador(String codigo,String codigoVendedor);
+    Flux<CarteiraResponse> buscarCarteira(String codigo, String codigoVendedor, String empresa);
+    Mono<TotalizadorCarteiraResponse> buscarTotalizador(String codigo, String codigoVendedor, String empresa);
 
 }

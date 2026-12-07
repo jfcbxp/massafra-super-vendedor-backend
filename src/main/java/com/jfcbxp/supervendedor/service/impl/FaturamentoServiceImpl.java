@@ -28,16 +28,17 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     private static final String KEY_CACHE_FATURAMENTO_PROGRESSO = "faturamento:progresso:";
     private static final String KEY_CACHE_TOTALIZADOR_FATURAMENTO_DIARIO = "faturamento:totalizador:diario:";
     private static final String KEY_CACHE_TOTALIZADOR_FATURAMENTO_MENSAL = "faturamento:totalizador:mensal:";
+    private static final Duration CACHE_TTL = Duration.ofHours(6);
     private final FaturamentoRepository repository;
     private final RedissonReactiveClient redissonReactiveClient;
     private final ModelMapper mapper;
 
     @Override
-    public Flux<FaturamentoResponse> buscarFaturamento(String codigoVendedor, LocalDate emissao) {
-        var key = KEY_CACHE_FATURAMENTO.concat(codigoVendedor).concat(emissao.toString());
+    public Flux<FaturamentoResponse> buscarFaturamento(String codigoVendedor, LocalDate emissao, String empresa) {
+        var key = KEY_CACHE_FATURAMENTO.concat(codigoVendedor).concat(":").concat(empresa).concat(":").concat(emissao.toString());
         return getFaturamentoFromCache(key)
                 .switchIfEmpty(
-                    Mono.fromCallable(() -> repository.findByCodigoVendedorAndEmissao(codigoVendedor, emissao))
+                    Mono.fromCallable(() -> repository.findByCodigoVendedorAndEmissaoAndEmpresa(codigoVendedor, emissao, empresa))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMapMany(Flux::fromIterable)
                         .flatMap(faturamento -> updateFaturamentoCache(key, mapper.map(faturamento, FaturamentoResponse.class)))
@@ -46,11 +47,15 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     }
 
     @Override
-    public Flux<FaturamentoProgressResponse> buscarProgresso(String codigoVendedor) {
-        var key = KEY_CACHE_FATURAMENTO_PROGRESSO.concat(codigoVendedor);
+    public Flux<FaturamentoProgressResponse> buscarProgresso(String codigoVendedor, String empresa) {
+        var key = KEY_CACHE_FATURAMENTO_PROGRESSO.concat(codigoVendedor)
+                .concat(":")
+                .concat(empresa)
+                .concat(":")
+                .concat(LocalDate.now().withDayOfMonth(1).toString());
         return getFaturamentoProgressoFromCache(key)
                 .switchIfEmpty(
-                    getFaturamentoProgressoFromSource(key, codigoVendedor)
+                    getFaturamentoProgressoFromSource(key, codigoVendedor, empresa)
                         .map(progresso -> {
                             progresso.setSelected(progresso.getPeriodo().isEqual(LocalDate.now()));
                             return progresso;
@@ -59,12 +64,12 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     }
 
     @Override
-    public Mono<TotalizadorFaturamentoResponse> buscarTotalizadorDiario(String codigoVendedor, LocalDate emissao) {
+    public Mono<TotalizadorFaturamentoResponse> buscarTotalizadorDiario(String codigoVendedor, LocalDate emissao, String empresa) {
         var date = Objects.isNull(emissao) ? LocalDate.now() : emissao;
-        var key = KEY_CACHE_TOTALIZADOR_FATURAMENTO_DIARIO.concat(codigoVendedor).concat(date.toString());
+        var key = KEY_CACHE_TOTALIZADOR_FATURAMENTO_DIARIO.concat(codigoVendedor).concat(":").concat(empresa).concat(":").concat(date.toString());
         return getTotalizadorFromCache(key)
                 .switchIfEmpty(
-                    Mono.fromCallable(() -> repository.totalizarByCodigoVendedorAndEmissao(codigoVendedor, date, date))
+                    Mono.fromCallable(() -> repository.totalizarByCodigoVendedorAndEmissao(codigoVendedor, empresa, date, date))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMap(projection -> {
                             if (projection == null) return Mono.empty();
@@ -78,14 +83,18 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     }
 
     @Override
-    public Mono<TotalizadorFaturamentoResponse> buscarTotalizadorMensal(String codigoVendedor) {
+    public Mono<TotalizadorFaturamentoResponse> buscarTotalizadorMensal(String codigoVendedor, String empresa) {
         var year = LocalDate.now().getYear();
         var month = LocalDate.now().getMonth();
-        var key = KEY_CACHE_TOTALIZADOR_FATURAMENTO_MENSAL.concat(codigoVendedor);
+        var key = KEY_CACHE_TOTALIZADOR_FATURAMENTO_MENSAL.concat(codigoVendedor)
+                .concat(":")
+                .concat(empresa)
+                .concat(":")
+                .concat(LocalDate.now().withDayOfMonth(1).toString());
         return getTotalizadorFromCache(key)
                 .switchIfEmpty(
                     Mono.fromCallable(() -> repository.totalizarByCodigoVendedorAndEmissao(
-                            codigoVendedor,
+                            codigoVendedor, empresa,
                             LocalDate.of(year, month, 1),
                             LocalDate.now()
                         ))
@@ -116,15 +125,16 @@ public class FaturamentoServiceImpl implements FaturamentoService {
         RMapReactive<Integer,FaturamentoResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoResponse.class));
         return mapReactive.fastPut(faturamento.getId(),faturamento)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(faturamento));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(faturamento));
 
     }
 
-    private Flux<FaturamentoProgressResponse> getFaturamentoProgressoFromSource(String key, String codigoVendedor) {
+    private Flux<FaturamentoProgressResponse> getFaturamentoProgressoFromSource(
+            String key, String codigoVendedor, String empresa) {
         var year = LocalDate.now().getYear();
         var month = LocalDate.now().getMonth();
         return Mono.fromCallable(() -> repository.contarByCodigoVendedorAndEmissao(
-                        codigoVendedor,
+                        codigoVendedor, empresa,
                         LocalDate.of(year, month, 1),
                         LocalDate.of(year, month, LocalDate.now().getDayOfMonth())
                 ))
@@ -154,7 +164,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
         RMapReactive<Integer,FaturamentoProgressResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoProgressResponse.class));
         return mapReactive.fastPut(faturamento.getPeriodo().getDayOfMonth(),faturamento)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(faturamento));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(faturamento));
 
     }
 
@@ -169,7 +179,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
         RMapReactive<Integer,TotalizadorFaturamentoResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorFaturamentoResponse.class));
         return mapReactive.fastPut(0,totalizador)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(totalizador));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(totalizador));
     }
 
 }

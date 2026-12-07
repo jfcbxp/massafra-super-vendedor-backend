@@ -1,13 +1,11 @@
 package com.jfcbxp.supervendedor.service.impl;
 
 import com.jfcbxp.supervendedor.client.OrcamentoClient;
-import com.jfcbxp.supervendedor.domain.Meta;
 import com.jfcbxp.supervendedor.dto.request.OrcamentoRequest;
 import com.jfcbxp.supervendedor.dto.request.ProtheusOrcamentoRequest;
 import com.jfcbxp.supervendedor.dto.response.OrcamentoResponse;
 import com.jfcbxp.supervendedor.exeption.BusinessException;
 import com.jfcbxp.supervendedor.repository.ClienteRepository;
-import com.jfcbxp.supervendedor.repository.MetaRepository;
 import com.jfcbxp.supervendedor.repository.ProdutoProjection;
 import com.jfcbxp.supervendedor.repository.ProdutoRepository;
 import com.jfcbxp.supervendedor.service.OrcamentoService;
@@ -16,7 +14,6 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +22,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class OrcamentoServiceImpl implements OrcamentoService {
     private final ClienteRepository clienteRepository;
-    private final MetaRepository metaRepository;
     private final ProdutoRepository produtoRepository;
     private final OrcamentoClient client;
 
@@ -49,6 +45,11 @@ public class OrcamentoServiceImpl implements OrcamentoService {
     private ProtheusOrcamentoRequest prepararRequest(String codigoVendedor, OrcamentoRequest request) {
         if (codigoVendedor == null || codigoVendedor.isBlank()) {
             throw new BusinessException("Vendedor autenticado não identificado.");
+        }
+
+        String empresa = request.getEmpresa() == null ? "" : request.getEmpresa().trim();
+        if (!empresa.equals("01") && !empresa.equals("08")) {
+            throw new BusinessException("Selecione uma filial válida para criar o orçamento.");
         }
 
         boolean codigoClienteInformado = request.getCodigoCliente() != null
@@ -80,13 +81,8 @@ public class OrcamentoServiceImpl implements OrcamentoService {
             throw new BusinessException("Um ou mais produtos não estão disponíveis na tabela de preço 1.");
         }
 
-        Meta meta = metaRepository.findByCodigoVendedorAndData(codigoVendedor, LocalDate.now(), LocalDate.now());
-        if (meta == null || meta.getEmpresa() == null || meta.getEmpresa().isBlank()) {
-            throw new BusinessException("Não foi possível determinar a filial do vendedor.");
-        }
-
         return ProtheusOrcamentoRequest.builder()
-                .empresa(meta.getEmpresa())
+                .empresa(empresa)
                 .codigoVendedor(codigoVendedor)
                 .codigoCliente(request.getCodigoCliente())
                 .lojaCliente(request.getLojaCliente())

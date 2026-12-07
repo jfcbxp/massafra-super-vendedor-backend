@@ -75,8 +75,14 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 
 	If Empty(cFilial) .OR. Empty(cCodigoCliente) .OR. Empty(cLojaCliente) .OR. Empty(cCodigoVendedor)
 		cErro := "Filial, cliente padrao e vendedor sao obrigatorios."
+	ElseIf cFilial != "01" .AND. cFilial != "08"
+		cErro := "Filial invalida."
 	ElseIf Len(aReqItens) == 0 .OR. Len(aReqItens) > 50
 		cErro := "Informe entre 1 e 50 produtos."
+	EndIf
+
+	If Empty(cErro)
+		cFilAnt := cFilial
 	EndIf
 
 	If Empty(cErro)
@@ -211,4 +217,5 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	FreeObj(oJson)
 	FreeObj(oResposta)
 	RestArea(aArea)
+	cFilAnt := "01"
 Return(.T.)

@@ -20,16 +20,22 @@ import java.time.LocalDate;
 public class MetaServiceImpl implements MetaService {
 
     private static final String KEY_CACHE_META = "meta:";
+    private static final Duration CACHE_TTL = Duration.ofHours(6);
     private final MetaRepository repository;
     private final RedissonReactiveClient redissonReactiveClient;
     private final ModelMapper mapper;
 
     @Override
-    public Mono<MetaResponse> buscarMeta(String codigoVendedor) {
-        var key = KEY_CACHE_META.concat(codigoVendedor);
+    public Mono<MetaResponse> buscarMeta(String codigoVendedor, String empresa) {
+        var today = LocalDate.now();
+        var key = KEY_CACHE_META.concat(codigoVendedor)
+                .concat(":")
+                .concat(empresa)
+                .concat(":")
+                .concat(today.withDayOfMonth(1).toString());
         return getTotalizadorFromCache(key)
                 .switchIfEmpty(
-                    Mono.fromCallable(() -> repository.findByCodigoVendedorAndData(codigoVendedor, LocalDate.now(), LocalDate.now()))
+                    Mono.fromCallable(() -> repository.findByCodigoVendedorAndData(codigoVendedor, today, today, empresa))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMap(meta -> {
                             if (meta == null) return Mono.empty();
@@ -49,7 +55,7 @@ public class MetaServiceImpl implements MetaService {
         RMapReactive<Integer,MetaResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, MetaResponse.class));
         return mapReactive.fastPut(0,meta)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(meta));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(meta));
     }
 
 

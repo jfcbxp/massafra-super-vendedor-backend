@@ -5,6 +5,6 @@ import reactor.core.publisher.Mono;
 
 public interface MetaService {
 
-    Mono<MetaResponse> buscarMeta(String codigoVendedor);
+    Mono<MetaResponse> buscarMeta(String codigoVendedor, String empresa);
 
 }

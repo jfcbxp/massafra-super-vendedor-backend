@@ -21,23 +21,23 @@ public class FaturamentoResourceImpl implements FaturamentoResource {
     private final FaturamentoService service;
 
     @Override
-    public ResponseEntity<Flux<FaturamentoResponse>> buscarFaturamento(String codigoVendedor,LocalDate emissao) {
-        return ResponseEntity.ok(service.buscarFaturamento(codigoVendedor,emissao)) ;
+    public ResponseEntity<Flux<FaturamentoResponse>> buscarFaturamento(String codigoVendedor, LocalDate emissao, String empresa) {
+        return ResponseEntity.ok(service.buscarFaturamento(codigoVendedor, emissao, empresa));
     }
 
     @Override
-    public ResponseEntity<Flux<FaturamentoProgressResponse>> buscarProgresso(String codigoVendedor) {
-        return ResponseEntity.ok(service.buscarProgresso(codigoVendedor)) ;
+    public ResponseEntity<Flux<FaturamentoProgressResponse>> buscarProgresso(String codigoVendedor, String empresa) {
+        return ResponseEntity.ok(service.buscarProgresso(codigoVendedor, empresa));
     }
 
     @Override
-    public ResponseEntity<Mono<TotalizadorFaturamentoResponse>> buscarTotalizadorDiario(String codigoVendedor,LocalDate emissao) {
-        return ResponseEntity.ok(service.buscarTotalizadorDiario(codigoVendedor,emissao)) ;
+    public ResponseEntity<Mono<TotalizadorFaturamentoResponse>> buscarTotalizadorDiario(String codigoVendedor, LocalDate emissao, String empresa) {
+        return ResponseEntity.ok(service.buscarTotalizadorDiario(codigoVendedor, emissao, empresa));
     }
 
     @Override
-    public ResponseEntity<Mono<TotalizadorFaturamentoResponse>> buscarTotalizadorMensal(String codigoVendedor) {
-        return ResponseEntity.ok(service.buscarTotalizadorMensal(codigoVendedor)) ;
+    public ResponseEntity<Mono<TotalizadorFaturamentoResponse>> buscarTotalizadorMensal(String codigoVendedor, String empresa) {
+        return ResponseEntity.ok(service.buscarTotalizadorMensal(codigoVendedor, empresa));
     }
 
 }

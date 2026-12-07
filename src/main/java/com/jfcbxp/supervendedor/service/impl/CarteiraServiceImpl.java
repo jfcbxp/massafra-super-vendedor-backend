@@ -23,17 +23,18 @@ import java.util.Comparator;
 public class CarteiraServiceImpl implements CarteiraService {
     private static final String KEY_CACHE_CARTEIRA = "carteira:";
     private static final String KEY_CACHE_TOTALIZADOR_CARTEIRA = "carteira:totalizador:";
+    private static final Duration CACHE_TTL = Duration.ofHours(6);
     private final CarteiraRepository repository;
     private final TotalizadorCarteiraRepository totalizadorRepository;
     private final RedissonReactiveClient redissonReactiveClient;
     private final ModelMapper mapper;
 
     @Override
-    public Flux<CarteiraResponse> buscarCarteira(String codigo,String codigoVendedor) {
-        var key = KEY_CACHE_CARTEIRA.concat(codigo).concat(codigoVendedor);
+    public Flux<CarteiraResponse> buscarCarteira(String codigo, String codigoVendedor, String empresa) {
+        var key = KEY_CACHE_CARTEIRA.concat(codigo).concat(":").concat(codigoVendedor).concat(":").concat(empresa);
         return getCarteiraFromCache(key)
                 .switchIfEmpty(
-                    Mono.fromCallable(() -> repository.findByCodigoAndCodigoVendedorOrderByNomeClienteAsc(codigo, codigoVendedor))
+                    Mono.fromCallable(() -> repository.findByCodigoAndCodigoVendedorAndEmpresa(codigo, codigoVendedor, empresa))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMapMany(Flux::fromIterable)
                         .flatMap(carteira -> updateCarteiraCache(key, mapper.map(carteira, CarteiraResponse.class)))
@@ -42,11 +43,11 @@ public class CarteiraServiceImpl implements CarteiraService {
     }
 
     @Override
-    public Mono<TotalizadorCarteiraResponse> buscarTotalizador(String codigo,String codigoVendedor) {
-        var key = KEY_CACHE_TOTALIZADOR_CARTEIRA.concat(codigo).concat(codigoVendedor);
+    public Mono<TotalizadorCarteiraResponse> buscarTotalizador(String codigo, String codigoVendedor, String empresa) {
+        var key = KEY_CACHE_TOTALIZADOR_CARTEIRA.concat(codigo).concat(":").concat(codigoVendedor).concat(":").concat(empresa);
         return getTotalizadorFromCache(key)
                 .switchIfEmpty(
-                    Mono.fromCallable(() -> totalizadorRepository.totalizarByCodigoAndCodigoVendedor(codigo, codigoVendedor))
+                    Mono.fromCallable(() -> totalizadorRepository.totalizarByCodigoAndCodigoVendedor(codigo, codigoVendedor, empresa))
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMap(totalizador -> {
                             if (totalizador == null) return Mono.empty();
@@ -70,7 +71,7 @@ public class CarteiraServiceImpl implements CarteiraService {
         RMapReactive<Integer,CarteiraResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, CarteiraResponse.class));
         return mapReactive.fastPut(carteira.getId(),carteira)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(carteira));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(carteira));
 
     }
 
@@ -85,7 +86,7 @@ public class CarteiraServiceImpl implements CarteiraService {
         RMapReactive<Integer,TotalizadorCarteiraResponse> mapReactive = redissonReactiveClient
                 .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorCarteiraResponse.class));
         return mapReactive.fastPut(0,totalizador)
-                .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(totalizador));
+                .flatMap(result -> mapReactive.expire(CACHE_TTL).thenReturn(totalizador));
     }
 
 

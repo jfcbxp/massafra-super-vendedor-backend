@@ -21,6 +21,10 @@ public class TotalizadorCarteira implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
     @Id
+    @Column(name = "REC")
+    private Integer id;
+    @Column(name = "EMPRESA")
+    private String empresa;
     @Column(name = "CODIGO_VENDEDOR")
     private String codigoVendedor;
     @Column(name = "CODIGO")
