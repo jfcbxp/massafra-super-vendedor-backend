@@ -29,7 +29,7 @@ public class RedissonCacheConfig {
             config.useSingleServer()
                     .setAddress(Objects.requireNonNull(env.getProperty("spring.redis.url")))
                     .setPassword(Objects.requireNonNull(env.getProperty("spring.redis.password")))
-                    .setTimeout(60000)
+                    .setTimeout(240000)
                     .setRetryAttempts(3)
                     .setRetryInterval(1500)
                     .setConnectionPoolSize(64)

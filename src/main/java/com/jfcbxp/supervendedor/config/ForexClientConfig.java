@@ -37,9 +37,9 @@ public class ForexClientConfig {
     @Bean
     public ReactiveOptions reactiveOptions() {
         return new WebReactiveOptions.Builder()
-                .setReadTimeoutMillis(2000)
-                .setWriteTimeoutMillis(2000)
-                .setResponseTimeoutMillis(2000)
+                .setReadTimeoutMillis(120000)
+                .setWriteTimeoutMillis(120000)
+                .setResponseTimeoutMillis(120000)
                 .build();
     }
 
