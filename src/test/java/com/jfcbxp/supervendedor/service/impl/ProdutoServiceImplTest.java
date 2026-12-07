@@ -151,9 +151,14 @@ class ProdutoServiceImplTest {
                     org.junit.jupiter.api.Assertions.assertFalse(result.hasNext());
                     org.junit.jupiter.api.Assertions.assertTrue(result.hasPrevious());
                     org.junit.jupiter.api.Assertions.assertEquals("P001", result.content().get(0).getCodigo());
+                    org.junit.jupiter.api.Assertions.assertEquals("UN", result.content().get(0).getUnidade());
                     org.junit.jupiter.api.Assertions.assertEquals(
                             new BigDecimal("12.50"),
                             result.content().get(0).getPreco()
+                    );
+                    org.junit.jupiter.api.Assertions.assertEquals(
+                            BigDecimal.ONE,
+                            result.content().get(0).getFatorVenda()
                     );
                     org.junit.jupiter.api.Assertions.assertEquals(
                             new BigDecimal("9.00"),

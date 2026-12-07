@@ -64,6 +64,24 @@ class OrcamentoServiceImplTest {
         assertEquals("V001", captor.getValue().getCodigoVendedor());
         assertEquals("08", captor.getValue().getEmpresa());
         assertEquals("P001", captor.getValue().getItens().get(0).getCodigoProduto());
+        assertEquals(new BigDecimal("1.68"), captor.getValue().getItens().get(0).getQuantidade());
+    }
+
+    @Test
+    void roundsRequestedQuantityUpToTheNextSaleLot() {
+        OrcamentoRequest request = requestWithoutCustomer("P001");
+        request.getItens().get(0).setQuantidade(new BigDecimal("2"));
+        when(produtoRepository.buscarPorCodigos(any())).thenReturn(List.of(product("P001")));
+        when(client.criar(any(ProtheusOrcamentoRequest.class)))
+                .thenReturn(Mono.just(OrcamentoResponse.builder().sucesso(true).numero("000124").build()));
+
+        StepVerifier.create(service.criar("V001", request))
+                .assertNext(response -> assertEquals("000124", response.getNumero()))
+                .verifyComplete();
+
+        ArgumentCaptor<ProtheusOrcamentoRequest> captor = ArgumentCaptor.forClass(ProtheusOrcamentoRequest.class);
+        verify(client).criar(captor.capture());
+        assertEquals(new BigDecimal("3.36"), captor.getValue().getItens().get(0).getQuantidade());
     }
 
     @Test
@@ -170,6 +188,11 @@ class OrcamentoServiceImplTest {
             @Override
             public String getUnidade() {
                 return "UN";
+            }
+
+            @Override
+            public BigDecimal getFatorVenda() {
+                return new BigDecimal("1.68");
             }
 
             @Override

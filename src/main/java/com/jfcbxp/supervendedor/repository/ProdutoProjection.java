@@ -6,5 +6,6 @@ public interface ProdutoProjection {
     String getCodigo();
     String getDescricao();
     String getUnidade();
+    BigDecimal getFatorVenda();
     BigDecimal getPreco();
 }

@@ -79,6 +79,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
                 RTRIM(B1.B1_COD) AS codigo,
                 RTRIM(B1.B1_DESC) AS descricao,
                 RTRIM(B1.B1_UM) AS unidade,
+                B1.B1_LOTVEN AS fatorVenda,
                 B0.B0_PRV1 AS preco
             FROM dbo.SB1010 B1
             INNER JOIN dbo.SB0010 B0

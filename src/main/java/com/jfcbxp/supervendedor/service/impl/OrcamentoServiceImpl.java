@@ -1,6 +1,7 @@
 package com.jfcbxp.supervendedor.service.impl;
 
 import com.jfcbxp.supervendedor.client.OrcamentoClient;
+import com.jfcbxp.supervendedor.dto.request.OrcamentoItemRequest;
 import com.jfcbxp.supervendedor.dto.request.OrcamentoRequest;
 import com.jfcbxp.supervendedor.dto.request.ProtheusOrcamentoRequest;
 import com.jfcbxp.supervendedor.dto.response.OrcamentoResponse;
@@ -14,8 +15,12 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -74,19 +79,42 @@ public class OrcamentoServiceImpl implements OrcamentoService {
 
         List<ProdutoProjection> produtos = produtoRepository.buscarPorCodigos(codigosProduto);
         Set<String> produtosEncontrados = new HashSet<>();
+        Map<String, ProdutoProjection> produtosPorCodigo = new HashMap<>();
         for (ProdutoProjection produto : produtos) {
-            produtosEncontrados.add(produto.getCodigo().trim());
+            String codigo = produto.getCodigo().trim();
+            produtosEncontrados.add(codigo);
+            produtosPorCodigo.putIfAbsent(codigo, produto);
         }
         if (produtosEncontrados.size() != codigosProduto.size()) {
             throw new BusinessException("Um ou mais produtos não estão disponíveis na tabela de preço 1.");
         }
+
+        List<OrcamentoItemRequest> itensNormalizados = request.getItens().stream()
+                .map(item -> {
+                    String codigo = item.getCodigoProduto().trim();
+                    ProdutoProjection produto = produtosPorCodigo.get(codigo);
+                    return OrcamentoItemRequest.builder()
+                            .codigoProduto(codigo)
+                            .quantidade(normalizeSaleQuantity(item.getQuantidade(), produto.getFatorVenda()))
+                            .build();
+                })
+                .toList();
 
         return ProtheusOrcamentoRequest.builder()
                 .empresa(empresa)
                 .codigoVendedor(codigoVendedor)
                 .codigoCliente(request.getCodigoCliente())
                 .lojaCliente(request.getLojaCliente())
-                .itens(request.getItens())
+                .itens(itensNormalizados)
                 .build();
+    }
+
+    private static BigDecimal normalizeSaleQuantity(BigDecimal requested, BigDecimal saleLot) {
+        if (saleLot == null || saleLot.signum() <= 0) {
+            return requested;
+        }
+
+        BigDecimal lotCount = requested.divide(saleLot, 0, RoundingMode.CEILING);
+        return saleLot.multiply(lotCount);
     }
 }
