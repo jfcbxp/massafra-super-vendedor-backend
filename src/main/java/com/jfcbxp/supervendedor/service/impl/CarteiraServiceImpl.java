@@ -1,5 +1,6 @@
 package com.jfcbxp.supervendedor.service.impl;
 
+import com.jfcbxp.supervendedor.config.RedissonCodecFactory;
 import com.jfcbxp.supervendedor.dto.response.CarteiraResponse;
 import com.jfcbxp.supervendedor.dto.response.TotalizadorCarteiraResponse;
 import com.jfcbxp.supervendedor.repository.CarteiraRepository;
@@ -9,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.redisson.api.RMapReactive;
 import org.redisson.api.RedissonReactiveClient;
-import org.redisson.codec.TypedJsonJacksonCodec;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -58,7 +58,7 @@ public class CarteiraServiceImpl implements CarteiraService {
     private Flux<CarteiraResponse> getCarteiraFromCache(String key) {
 
         RMapReactive<Integer,CarteiraResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,CarteiraResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, CarteiraResponse.class));
         return mapReactive.readAllValues().flux()
                 .filter(carteira -> !carteira.isEmpty())
                 .flatMap(carteira -> Flux.fromStream(carteira.stream()))
@@ -68,7 +68,7 @@ public class CarteiraServiceImpl implements CarteiraService {
 
     private Mono<CarteiraResponse> updateCarteiraCache(String key, CarteiraResponse carteira) {
         RMapReactive<Integer,CarteiraResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,CarteiraResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, CarteiraResponse.class));
         return mapReactive.fastPut(carteira.getId(),carteira)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(carteira));
 
@@ -76,14 +76,14 @@ public class CarteiraServiceImpl implements CarteiraService {
 
     private Mono<TotalizadorCarteiraResponse> getTotalizadorFromCache(String key) {
         RMapReactive<Integer,TotalizadorCarteiraResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorCarteiraResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorCarteiraResponse.class));
         return mapReactive.get(0);
     }
 
 
     private Mono<TotalizadorCarteiraResponse> updateTotalizadorCache(String key, TotalizadorCarteiraResponse totalizador) {
         RMapReactive<Integer,TotalizadorCarteiraResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorCarteiraResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorCarteiraResponse.class));
         return mapReactive.fastPut(0,totalizador)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(totalizador));
     }

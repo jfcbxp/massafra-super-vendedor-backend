@@ -1,5 +1,6 @@
 package com.jfcbxp.supervendedor.service.impl;
 
+import com.jfcbxp.supervendedor.config.RedissonCodecFactory;
 import com.jfcbxp.supervendedor.enums.UserSecurityRole;
 import com.jfcbxp.supervendedor.repository.UsuarioRepository;
 import com.jfcbxp.supervendedor.security.PBKDF2Encoder;
@@ -8,7 +9,6 @@ import com.jfcbxp.supervendedor.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.redisson.api.RMapReactive;
 import org.redisson.api.RedissonReactiveClient;
-import org.redisson.codec.TypedJsonJacksonCodec;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -48,14 +48,14 @@ public class UserServiceImpl implements UserService {
 
     private Mono<UserSecurity> getUserFromCache(String key) {
         RMapReactive<Integer,UserSecurity> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,UserSecurity.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, UserSecurity.class));
         return mapReactive.get(0);
     }
 
 
     private Mono<UserSecurity> updateUserCache(String key, UserSecurity userSecurity) {
         RMapReactive<Integer,UserSecurity> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,UserSecurity.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, UserSecurity.class));
         return mapReactive.fastPut(0,userSecurity)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(userSecurity));
     }

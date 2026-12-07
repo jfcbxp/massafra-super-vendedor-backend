@@ -54,7 +54,7 @@ BASE AS (
     SELECT
         SL1.L1_FILIAL                        AS EMPRESA,
         SL1.L1_NUM                           AS ORCAMENTO,
-        SL1.L1_TIPOORC                       AS TIPO_ORCAMENTO,
+        SL1.L1_TIPORC                       AS TIPO_ORCAMENTO,
         SA1.A1_COD,
         SA1.A1_LOJA,
         SA1.A1_NOME,
@@ -100,7 +100,7 @@ BASE AS (
     SELECT
         SL1.L1_FILIAL                        AS EMPRESA,
         SL1.L1_NUM                           AS ORCAMENTO,
-        SL1.L1_TIPOORC                       AS TIPO_ORCAMENTO,
+        SL1.L1_TIPORC                       AS TIPO_ORCAMENTO,
         SA1.A1_COD,
         SA1.A1_LOJA,
         SA1.A1_NOME,
@@ -142,7 +142,7 @@ BASE AS (
     SELECT
         SL1.L1_FILIAL                        AS EMPRESA,
         SL1.L1_NUM                           AS ORCAMENTO,
-        SL1.L1_TIPOORC                       AS TIPO_ORCAMENTO,
+        SL1.L1_TIPORC                       AS TIPO_ORCAMENTO,
         SA1.A1_COD,
         SA1.A1_LOJA,
         SA1.A1_NOME,

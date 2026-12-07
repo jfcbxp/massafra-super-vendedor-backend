@@ -1,5 +1,6 @@
 package com.jfcbxp.supervendedor.service.impl;
 
+import com.jfcbxp.supervendedor.config.RedissonCodecFactory;
 import com.jfcbxp.supervendedor.dto.response.FaturamentoProgressResponse;
 import com.jfcbxp.supervendedor.dto.response.FaturamentoResponse;
 import com.jfcbxp.supervendedor.dto.response.TotalizadorFaturamentoResponse;
@@ -9,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.redisson.api.RMapReactive;
 import org.redisson.api.RedissonReactiveClient;
-import org.redisson.codec.TypedJsonJacksonCodec;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -105,7 +105,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     private Flux<FaturamentoResponse> getFaturamentoFromCache(String key) {
 
         RMapReactive<Integer,FaturamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,FaturamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoResponse.class));
         return mapReactive.readAllValues().flux()
                 .filter(faturamento -> !faturamento.isEmpty())
                 .flatMap(faturamento -> Flux.fromStream(faturamento.stream()));
@@ -114,7 +114,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
 
     private Mono<FaturamentoResponse> updateFaturamentoCache(String key, FaturamentoResponse faturamento) {
         RMapReactive<Integer,FaturamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,FaturamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoResponse.class));
         return mapReactive.fastPut(faturamento.getId(),faturamento)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(faturamento));
 
@@ -143,7 +143,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
     private Flux<FaturamentoProgressResponse> getFaturamentoProgressoFromCache(String key) {
 
         RMapReactive<Integer,FaturamentoProgressResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,FaturamentoProgressResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoProgressResponse.class));
         return mapReactive.readAllValues().flux()
                 .filter(faturamento -> !faturamento.isEmpty())
                 .flatMap(faturamento -> Flux.fromStream(faturamento.stream()));
@@ -152,7 +152,7 @@ public class FaturamentoServiceImpl implements FaturamentoService {
 
     private Mono<FaturamentoProgressResponse> updateFaturamentoProgressoCache(String key, FaturamentoProgressResponse faturamento) {
         RMapReactive<Integer,FaturamentoProgressResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,FaturamentoProgressResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, FaturamentoProgressResponse.class));
         return mapReactive.fastPut(faturamento.getPeriodo().getDayOfMonth(),faturamento)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(faturamento));
 
@@ -160,14 +160,14 @@ public class FaturamentoServiceImpl implements FaturamentoService {
 
     private Mono<TotalizadorFaturamentoResponse> getTotalizadorFromCache(String key) {
         RMapReactive<Integer,TotalizadorFaturamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorFaturamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorFaturamentoResponse.class));
         return mapReactive.get(0);
     }
 
 
     private Mono<TotalizadorFaturamentoResponse> updateTotalizadorCache(String key, TotalizadorFaturamentoResponse totalizador) {
         RMapReactive<Integer,TotalizadorFaturamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorFaturamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorFaturamentoResponse.class));
         return mapReactive.fastPut(0,totalizador)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(totalizador));
     }

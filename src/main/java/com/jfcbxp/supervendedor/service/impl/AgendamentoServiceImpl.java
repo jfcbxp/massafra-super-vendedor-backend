@@ -1,6 +1,7 @@
 package com.jfcbxp.supervendedor.service.impl;
 
 import com.jfcbxp.supervendedor.client.AgendamentoClient;
+import com.jfcbxp.supervendedor.config.RedissonCodecFactory;
 import com.jfcbxp.supervendedor.dto.request.AgendamentoRequest;
 import com.jfcbxp.supervendedor.dto.response.AgendamentoResponse;
 import com.jfcbxp.supervendedor.dto.response.TotalizadorAgendamentoResponse;
@@ -11,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.redisson.api.RMapReactive;
 import org.redisson.api.RedissonReactiveClient;
-import org.redisson.codec.TypedJsonJacksonCodec;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -113,7 +113,7 @@ public class AgendamentoServiceImpl implements AgendamentoService {
     private Flux<AgendamentoResponse> getAgendamentoFromCache(String key) {
 
         RMapReactive<Integer,AgendamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,AgendamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, AgendamentoResponse.class));
         return mapReactive.readAllValues().flux()
                 .filter(agendamentos -> !agendamentos.isEmpty())
                 .flatMap(agendamentos -> Flux.fromStream(agendamentos.stream()))
@@ -123,7 +123,7 @@ public class AgendamentoServiceImpl implements AgendamentoService {
 
     private Mono<AgendamentoResponse> updateAgendamentoCache(String key, AgendamentoResponse agendamento) {
         RMapReactive<Integer,AgendamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,AgendamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, AgendamentoResponse.class));
         return mapReactive.fastPut(agendamento.getId(),agendamento)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(agendamento));
 
@@ -131,14 +131,14 @@ public class AgendamentoServiceImpl implements AgendamentoService {
 
     private Mono<TotalizadorAgendamentoResponse> getTotalizadorFromCache(String key) {
         RMapReactive<Integer,TotalizadorAgendamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorAgendamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorAgendamentoResponse.class));
         return mapReactive.get(0);
     }
 
 
     private Mono<TotalizadorAgendamentoResponse> updateTotalizadorCache(String key, TotalizadorAgendamentoResponse totalizador) {
         RMapReactive<Integer,TotalizadorAgendamentoResponse> mapReactive = redissonReactiveClient
-                .getMap(key, new TypedJsonJacksonCodec(Integer.class,TotalizadorAgendamentoResponse.class));
+                .getMap(key, RedissonCodecFactory.forMap(Integer.class, TotalizadorAgendamentoResponse.class));
         return mapReactive.fastPut(0,totalizador)
                 .flatMap(result -> mapReactive.expire(Duration.ofHours(1L)).thenReturn(totalizador));
     }
