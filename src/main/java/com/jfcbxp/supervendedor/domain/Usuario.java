@@ -13,7 +13,7 @@ import java.io.Serializable;
 
 @Data
 @Entity
-@Table(name = "USUARIOS_SUPERVENDEDOR")
+@Table(name = "SUPER_VENDEDOR_USUARIOS", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class Usuario implements Serializable {

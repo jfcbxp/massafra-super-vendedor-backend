@@ -11,7 +11,7 @@ import java.time.LocalDate;
 public interface TotalizadorAgendamentoRepository extends JpaRepository<TotalizadorAgendamento,String> {
 
     @Query(value = "select SUM(TOTAL) AS total, SUM(PREVISTOS) AS previstos, SUM(FALTAS) AS faltas, SUM(CHEGADAS) AS chegadas " +
-            " from TOTALIZADOR_AGENDAMENTO  where CODIGO_VENDEDOR = :codigoVendedor " +
+            " from dbo.SUPER_VENDEDOR_TOTALIZADOR_AGENDAMENTOS where CODIGO_VENDEDOR = :codigoVendedor " +
             " and DATA_AGENDAMENTO between :dataInicial and :dataFinal ",nativeQuery = true)
     TotalizadorAgendamentoProjection totalizarByCodigoVendedorAndDataAgendamento(String codigoVendedor, LocalDate dataInicial, LocalDate dataFinal);
 

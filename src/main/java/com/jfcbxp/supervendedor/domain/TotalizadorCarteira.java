@@ -14,7 +14,7 @@ import java.io.Serializable;
 
 @Data
 @Entity
-@Table(name = "TOTALIZADOR_CARTEIRA")
+@Table(name = "SUPER_VENDEDOR_TOTALIZADOR_CARTEIRA", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class TotalizadorCarteira implements Serializable {

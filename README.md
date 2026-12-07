@@ -45,8 +45,16 @@ to the SQL Server database used by the backend. These scripts create or update t
 For seller-specific sales metrics, meta, and the customer wallet, apply
 `src/main/resources/sql/vendas.sql` first, then `meta.sql`, `carteira.sql`, and
 `totalizador_carteira.sql`. The app-owned `dbo.SUPER_VENDEDOR_VENDAS` view reads
-Protheus sales records directly; `META_VENDEDOR` calculates each seller's
-period totals from ZA9 targets, those sales, and returns.
+Protheus sales records directly; `dbo.SUPER_VENDEDOR_META` calculates each seller's
+period totals from ZA9 targets, those sales, and returns. The wallet views are
+`dbo.SUPER_VENDEDOR_CARTEIRA_CLIENTES` and
+`dbo.SUPER_VENDEDOR_TOTALIZADOR_CARTEIRA`.
+
+The other application views also use the `dbo.SUPER_VENDEDOR_` prefix:
+`faturamento.sql` creates `dbo.SUPER_VENDEDOR_FATURAMENTO`, `usuarios.sql`
+creates `dbo.SUPER_VENDEDOR_USUARIOS`, and the appointment scripts create
+`dbo.SUPER_VENDEDOR_AGENDAMENTOS` and
+`dbo.SUPER_VENDEDOR_TOTALIZADOR_AGENDAMENTOS` (apply `agendamento.sql` first).
 
 The request contains optional customer codes and product quantities only; prices
 are always revalidated by the backend and Protheus. If no customer is selected,

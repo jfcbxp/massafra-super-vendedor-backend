@@ -14,7 +14,7 @@ import java.time.LocalDate;
 
 @Data
 @Entity
-@Table(name = "TOTALIZADOR_AGENDAMENTO")
+@Table(name = "SUPER_VENDEDOR_TOTALIZADOR_AGENDAMENTOS", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class TotalizadorAgendamento implements Serializable {

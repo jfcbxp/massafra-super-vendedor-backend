@@ -14,7 +14,7 @@ import java.time.LocalDate;
 
 @Data
 @Entity
-@Table(name = "CARTEIRA_CLIENTE")
+@Table(name = "SUPER_VENDEDOR_CARTEIRA_CLIENTES", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class Carteira implements Serializable {

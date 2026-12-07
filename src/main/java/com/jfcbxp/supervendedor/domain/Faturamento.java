@@ -16,7 +16,7 @@ import java.time.LocalDate;
 
 @Data
 @Entity
-@Table(name = "FATURAMENTO_VENDEDOR")
+@Table(name = "SUPER_VENDEDOR_FATURAMENTO", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class Faturamento implements Serializable {

@@ -15,7 +15,7 @@ import java.time.LocalDate;
 
 @Data
 @Entity
-@Table(name = "META_VENDEDOR")
+@Table(name = "SUPER_VENDEDOR_META", schema = "dbo")
 @AllArgsConstructor
 @NoArgsConstructor
 public class Meta implements Serializable {

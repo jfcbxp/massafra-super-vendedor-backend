@@ -10,7 +10,7 @@ import java.time.LocalDate;
 @Repository
 public interface MetaRepository extends JpaRepository<Meta,Integer> {
 
-    @Query(value = "SELECT * FROM META_VENDEDOR WHERE CODIGO_VENDEDOR = :codigo AND DATA_INICIAL <= :dataInicio AND DATA_FINAL >= :dataFim", nativeQuery = true)
+    @Query(value = "SELECT * FROM dbo.SUPER_VENDEDOR_META WHERE CODIGO_VENDEDOR = :codigo AND DATA_INICIAL <= :dataInicio AND DATA_FINAL >= :dataFim", nativeQuery = true)
     Meta findByCodigoVendedorAndData(String codigo, LocalDate dataInicio,LocalDate dataFim);
 
 }
