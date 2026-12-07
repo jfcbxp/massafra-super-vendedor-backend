@@ -11,6 +11,6 @@ import reactor.core.publisher.Mono;
 
 @ReactiveFeignClient(name = "orcamento-client", url = "${protheus.url}", configuration = ForexClientConfig.class)
 public interface OrcamentoClient {
-    @PostMapping(value = "/APIZAP/v1/orcamento", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/APIORC/v1/orcamento", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     Mono<OrcamentoResponse> criar(@RequestBody ProtheusOrcamentoRequest request);
 }

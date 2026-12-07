@@ -11,19 +11,19 @@ import java.util.List;
 
 @Repository
 public interface ClienteRepository extends JpaRepository<Cliente,Integer> {
-    @Query(value = "SELECT TOP 10 * FROM CLIENTE WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE  CONCAT(:pesquisa,'%')  ORDER BY NOME",nativeQuery = true)
+    @Query(value = "SELECT TOP 10 * FROM dbo.SUPER_VENDEDOR_CLIENTES WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE  CONCAT(:pesquisa,'%')  ORDER BY NOME",nativeQuery = true)
     List<Cliente> findByPesquisa(String pesquisa);
 
     @Query(
-            value = "SELECT * FROM CLIENTE WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE CONCAT(:pesquisa,'%') ORDER BY NOME",
-            countQuery = "SELECT COUNT(*) FROM CLIENTE WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE CONCAT(:pesquisa,'%')",
+            value = "SELECT * FROM dbo.SUPER_VENDEDOR_CLIENTES WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE CONCAT(:pesquisa,'%') ORDER BY NOME",
+            countQuery = "SELECT COUNT(*) FROM dbo.SUPER_VENDEDOR_CLIENTES WHERE CODIGO = :pesquisa OR CGC = :pesquisa OR NOME LIKE CONCAT('%', :pesquisa,'%') OR TELEFONE LIKE CONCAT('%', :pesquisa) OR EMAIL LIKE CONCAT(:pesquisa,'%')",
             nativeQuery = true
     )
     Page<Cliente> findPageByPesquisa(String pesquisa, Pageable pageable);
 
     @Query(
-            value = "SELECT * FROM CLIENTE WHERE REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(CGC)), '.', ''), '-', ''), '/', '') = :documento ORDER BY NOME",
-            countQuery = "SELECT COUNT(*) FROM CLIENTE WHERE REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(CGC)), '.', ''), '-', ''), '/', '') = :documento",
+            value = "SELECT * FROM dbo.SUPER_VENDEDOR_CLIENTES WHERE REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(CGC)), '.', ''), '-', ''), '/', '') = :documento ORDER BY NOME",
+            countQuery = "SELECT COUNT(*) FROM dbo.SUPER_VENDEDOR_CLIENTES WHERE REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(CGC)), '.', ''), '-', ''), '/', '') = :documento",
             nativeQuery = true
     )
     Page<Cliente> findByDocumento(String documento, Pageable pageable);

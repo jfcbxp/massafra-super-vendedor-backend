@@ -53,7 +53,9 @@ public class Meta implements Serializable {
     @Column(name = "QUANTIDADE_REATIVOS")
     private Integer quantidadeReativos;
     @Column(name = "SALDO_BASE")
-    private Integer saldoBase;
+    private BigDecimal saldoBase;
+    @Column(name = "DIAS_TRABALHADOS")
+    private Integer diasTrabalhados;
     @Column(name = "TICKET_MEDIO")
     private BigDecimal ticketMedio;
     @Column(name = "QUANTIDADE_VENDAS")

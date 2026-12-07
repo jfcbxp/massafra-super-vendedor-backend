@@ -48,11 +48,20 @@ public class MetaResponse implements Serializable {
     private Integer quantidadeClientes;
     private BigDecimal atendimentoPercentual;
     private Integer quantidadeCessados;
-    private Integer saldoBase;
+    private BigDecimal saldoBase;
+    private Integer diasTrabalhados;
 
-    public long getProgressoPeriodo(){
-        long totalDays = ChronoUnit.DAYS.between( dataInicial , dataFinal ) ;
-        long elapsedDays = ChronoUnit.DAYS.between( dataInicial , LocalDate.now() ) ;
-        return  ( elapsedDays * 100 ) / totalDays ;
+    public long getProgressoPeriodo() {
+        if (dataInicial == null || dataFinal == null || dataFinal.isBefore(dataInicial)) {
+            return 0;
+        }
+
+        long totalDays = ChronoUnit.DAYS.between(dataInicial, dataFinal);
+        if (totalDays == 0) {
+            return LocalDate.now().isBefore(dataInicial) ? 0 : 100;
+        }
+
+        long elapsedDays = ChronoUnit.DAYS.between(dataInicial, LocalDate.now());
+        return Math.max(0, Math.min(100, elapsedDays * 100 / totalDays));
     }
 }

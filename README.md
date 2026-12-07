@@ -27,7 +27,7 @@ The authenticated app uses these endpoints under `/super-vendedor`:
 - `GET /cliente/documento/{cpfOuCnpj}?page=0&size=10` searches customers by CPF/CNPJ.
 - `GET /cliente/pesquisa/{pesquisa}?page=0&size=10` searches customers by name/code.
 - `GET /produto/{pesquisa}?page=0&size=10` searches products available in price table 1.
-- `POST /orcamento` creates a quote in Protheus through `POST /APIZAP/v1/orcamento`.
+- `POST /orcamento` creates a quote in Protheus through `POST /APIORC/v1/orcamento`.
 
 The search endpoints return `content`, `page`, `size`, `totalElements`,
 `totalPages`, `hasNext`, and `hasPrevious`. Pages are zero-based; the API
@@ -35,6 +35,18 @@ defaults to 10 results and limits requests to 50 results per page.
 Product results include barcode, reference, brand, sale factor, price table 1,
 other catalog prices, summary stock, and physical/reserved/available stock by
 branch and warehouse.
+
+Before enabling customer and product search, apply `src/main/resources/sql/cliente.sql`,
+`src/main/resources/sql/produto.sql`, and `src/main/resources/sql/estoque_produto.sql`
+to the SQL Server database used by the backend. These scripts create or update the
+`dbo.SUPER_VENDEDOR_CLIENTES`, `dbo.SUPER_VENDEDOR_PRODUTOS`, and
+`dbo.SUPER_VENDEDOR_ESTOQUE_PRODUTOS` views.
+
+For seller-specific sales metrics, meta, and the customer wallet, apply
+`src/main/resources/sql/vendas.sql` first, then `meta.sql`, `carteira.sql`, and
+`totalizador_carteira.sql`. The app-owned `dbo.SUPER_VENDEDOR_VENDAS` view reads
+Protheus sales records directly; `META_VENDEDOR` calculates each seller's
+period totals from ZA9 targets, those sales, and returns.
 
 The request contains optional customer codes and product quantities only; prices
 are always revalidated by the backend and Protheus. If no customer is selected,

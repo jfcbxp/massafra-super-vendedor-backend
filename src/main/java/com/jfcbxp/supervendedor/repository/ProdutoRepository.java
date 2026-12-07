@@ -30,7 +30,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
                 P.ESTOQUE_LOJA AS estoqueLoja,
                 P.ESTOQUE_GALPAO AS estoqueGalpao,
                 P.ESTOQUE_CMASSAFRA AS estoqueCMassafra
-            FROM dbo.PRODUTO P
+            FROM dbo.SUPER_VENDEDOR_PRODUTOS P
             WHERE P.PRECO_TABELA > 0
                 AND P.PESQUISA LIKE CONCAT('%', :pesquisa, '%')
                 AND EXISTS (
@@ -45,7 +45,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
             """,
             countQuery = """
                     SELECT COUNT(*)
-                    FROM dbo.PRODUTO P
+                    FROM dbo.SUPER_VENDEDOR_PRODUTOS P
                     WHERE P.PRECO_TABELA > 0
                         AND P.PESQUISA LIKE CONCAT('%', :pesquisa, '%')
                         AND EXISTS (
@@ -68,7 +68,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
                 FISICO AS fisico,
                 RESERVADO AS reservado,
                 DISPONIVEL AS disponivel
-            FROM dbo.ESTOQUE_PRODUTO
+            FROM dbo.SUPER_VENDEDOR_ESTOQUE_PRODUTOS
             WHERE CODIGO IN (:codigos)
             ORDER BY EMPRESA, ARMAZEM
             """, nativeQuery = true)
