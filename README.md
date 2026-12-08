@@ -36,6 +36,14 @@ Product results include barcode, reference, brand, sale factor, price table 1,
 other catalog prices, summary stock, and physical/reserved/available stock by
 branch and warehouse.
 
+The backend refreshes a Redis snapshot of products and customers daily at 06:00
+in the `America/Sao_Paulo` time zone. A completed snapshot replaces the previous
+one atomically; a failed refresh leaves the last successful snapshot available.
+If SQL Server becomes unavailable while the backend is running, product and
+customer searches and the local quote validations can use that snapshot.
+Creating a quote still requires Protheus to accept it; the snapshot does not
+confirm or queue an official quote.
+
 Before enabling customer and product search, apply `src/main/resources/sql/cliente.sql`,
 `src/main/resources/sql/produto.sql`, and `src/main/resources/sql/estoque_produto.sql`
 to the SQL Server database used by the backend. These scripts create or update the

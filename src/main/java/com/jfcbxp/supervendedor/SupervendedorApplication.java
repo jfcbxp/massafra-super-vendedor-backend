@@ -1,5 +1,7 @@
 package com.jfcbxp.supervendedor;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.beans.factory.config.ConfigurableBeanFactory;
@@ -18,6 +20,11 @@ public class SupervendedorApplication {
 	@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 	WebClient.Builder webClientBuilder() {
 		return WebClient.builder();
+	}
+
+	@Bean
+	ObjectMapper objectMapper() {
+		return new ObjectMapper().registerModule(new JavaTimeModule());
 	}
 
 	public static void main(String[] args) {
