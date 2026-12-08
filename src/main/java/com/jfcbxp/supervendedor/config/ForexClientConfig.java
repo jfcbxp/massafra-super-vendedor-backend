@@ -2,7 +2,6 @@ package com.jfcbxp.supervendedor.config;
 
 import feign.RetryableException;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import reactivefeign.ReactiveOptions;
@@ -22,7 +21,6 @@ import java.util.Locale;
 
 @Configuration
 public class ForexClientConfig {
-    private static final String API_KEY_HEADER = "X-API-KEY";
     private final String user;
     private final String pass;
 
@@ -43,14 +41,6 @@ public class ForexClientConfig {
                 .setWriteTimeoutMillis(120000)
                 .setResponseTimeoutMillis(120000)
                 .build();
-    }
-
-    @Bean
-    @ConditionalOnProperty(name = "BASE_PROTHEUS_API_KEY")
-    public ReactiveHttpRequestInterceptor apiKeyInterceptor(
-            @Value("${BASE_PROTHEUS_API_KEY}") String apiKey
-    ) {
-        return ReactiveHttpRequestInterceptors.addHeader(API_KEY_HEADER, apiKey);
     }
 
     @Bean

@@ -28,6 +28,11 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	Local oJson := JsonObject():New()
 	Local oResposta := JsonObject():New()
 	Local xResultadoJson := NIL
+	Local xEmpresaGetter := NIL
+	Local lFilialVazia := .F.
+	Local lClienteVazio := .F.
+	Local lLojaVazia := .F.
+	Local lVendedorVazio := .F.
 	Local nItem := 0
 	Local nQuantidade := 0
 	Local nQtd := 0
@@ -40,9 +45,11 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	Private ALTERA := .F.
 
 	::SetContentType("application/json")
+	ConOut("[APIORC] POST recebido; tamanho do body=" + cValToChar(Len(cBody)))
 	xResultadoJson := oJson:FromJson(cBody)
-	If (ValType(xResultadoJson) == "C" .AND. !Empty(AllTrim(xResultadoJson))) .OR. ;
-			(ValType(xResultadoJson) == "L" .AND. !xResultadoJson)
+	ConOut("[APIORC] FromJson concluido; retorno NIL=" + IIF(xResultadoJson == NIL, "S", "N"))
+	If xResultadoJson != NIL
+		ConOut("[APIORC] FromJson indicou JSON invalido.")
 		oResposta["sucesso"] := .F.
 		oResposta["mensagem"] := "JSON invalido."
 		::SetStatus(400)
@@ -53,33 +60,44 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 		Return(.T.)
 	EndIf
 
-	If ValType(oJson["empresa"]) == "C"
-		cFilial := AllTrim(oJson["empresa"])
-	EndIf
-	If ValType(oJson["codigoCliente"]) == "C"
-		cCodigoCliente := AllTrim(oJson["codigoCliente"])
-	EndIf
-	If ValType(oJson["lojaCliente"]) == "C"
-		cLojaCliente := AllTrim(oJson["lojaCliente"])
-	EndIf
-	If ValType(oJson["codigoVendedor"]) == "C"
-		cCodigoVendedor := AllTrim(oJson["codigoVendedor"])
-	EndIf
-	If ValType(oJson["itens"]) == "A"
-		aReqItens := oJson["itens"]
-	EndIf
+	xEmpresaGetter := oJson:GetJSonObject("empresa")
+	ConOut("[APIORC] empresa lookup: bracket=" + cValToChar(oJson["empresa"]) + ;
+			" getter=" + cValToChar(xEmpresaGetter) + ;
+			" bodyKeyPos=" + cValToChar(At('"empresa"', cBody)))
+	cFilial := AllTrim(xEmpresaGetter)
+	cCodigoCliente := AllTrim(oJson["codigoCliente"])
+	cLojaCliente := AllTrim(oJson["lojaCliente"])
+	cCodigoVendedor := AllTrim(oJson["codigoVendedor"])
+	aReqItens := oJson["itens"]
+	ConOut("[APIORC] Campos extraidos: empresa=" + cValToChar(cFilial) + ;
+			" clientePreenchido=" + IIF(Empty(cCodigoCliente), "N", "S") + ;
+			" lojaPreenchida=" + IIF(Empty(cLojaCliente), "N", "S") + ;
+			" vendedorPreenchido=" + IIF(Empty(cCodigoVendedor), "N", "S") + ;
+			" itens=" + cValToChar(Len(aReqItens)))
 
 	If Empty(cCodigoCliente) .AND. Empty(cLojaCliente)
 		cCodigoCliente := AllTrim(SuperGetMV("MV_CLIPAD",, "000001"))
 		cLojaCliente := AllTrim(SuperGetMV("MV_LOJAPAD",, "01"))
 	EndIf
 
-	If Empty(cFilial) .OR. Empty(cCodigoCliente) .OR. Empty(cLojaCliente) .OR. Empty(cCodigoVendedor)
+	lFilialVazia := Empty(cFilial)
+	lClienteVazio := Empty(cCodigoCliente)
+	lLojaVazia := Empty(cLojaCliente)
+	lVendedorVazio := Empty(cCodigoVendedor)
+	ConOut("[APIORC] Validacao campos: filialVazia=" + IIF(lFilialVazia, "S", "N") + ;
+			" clienteVazio=" + IIF(lClienteVazio, "S", "N") + ;
+			" lojaVazia=" + IIF(lLojaVazia, "S", "N") + ;
+			" vendedorVazio=" + IIF(lVendedorVazio, "S", "N"))
+
+	If lFilialVazia .OR. lClienteVazio .OR. lLojaVazia .OR. lVendedorVazio
 		cErro := "Filial, cliente padrao e vendedor sao obrigatorios."
+		ConOut("[APIORC] Validacao ramo=campos_obrigatorios")
 	ElseIf cFilial != "01" .AND. cFilial != "08"
 		cErro := "Filial invalida."
+		ConOut("[APIORC] Validacao ramo=filial_invalida")
 	ElseIf Len(aReqItens) == 0 .OR. Len(aReqItens) > 50
 		cErro := "Informe entre 1 e 50 produtos."
+		ConOut("[APIORC] Validacao ramo=quantidade_itens")
 	EndIf
 
 	If Empty(cErro)
@@ -109,13 +127,6 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 
 	If Empty(cErro)
 		For nItem := 1 To Len(aReqItens)
-			If ValType(aReqItens[nItem]) != "O" .OR. ;
-					ValType(aReqItens[nItem]["codigoProduto"]) != "C" .OR. ;
-					ValType(aReqItens[nItem]["quantidade"]) != "N"
-				cErro := "Item de orcamento invalido."
-				Exit
-			EndIf
-
 			cCodigoProduto := AllTrim(aReqItens[nItem]["codigoProduto"])
 			nQuantidade := aReqItens[nItem]["quantidade"]
 			If Empty(cCodigoProduto) .OR. nQuantidade <= 0
@@ -222,11 +233,12 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 		oResposta["sucesso"] := .F.
 		oResposta["mensagem"] := cErro
 		::SetStatus(422)
+		ConOut("[APIORC] Requisicao rejeitada: " + cErro)
 	EndIf
-
+	cFilAnt := "01"
 	::SetResponse(oResposta:ToJson())
 	FreeObj(oJson)
 	FreeObj(oResposta)
 	RestArea(aArea)
-	cFilAnt := "01"
+
 Return(.T.)
