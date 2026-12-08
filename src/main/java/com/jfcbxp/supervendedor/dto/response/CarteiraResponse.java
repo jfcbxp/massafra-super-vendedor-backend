@@ -21,8 +21,6 @@ public class CarteiraResponse implements Serializable {
     private String codigo;
     private String empresa;
     private String situacao;
-    @JsonFormat(pattern = "dd/MM/yyyy")
-    private LocalDate ultimoAgendamento;
     private String codigoVendedor;
     private String codigoCliente;
     private String lojaCliente;

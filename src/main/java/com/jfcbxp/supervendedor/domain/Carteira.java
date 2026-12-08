@@ -29,8 +29,6 @@ public class Carteira implements Serializable {
     private String empresa;
     @Column(name = "SITUACAO")
     private String situacao;
-    @Column(name = "ULTIMO_AGENDAMENTO")
-    private LocalDate ultimoAgendamento;
     @Column(name = "CODIGO_VENDEDOR")
     private String codigoVendedor;
     @Column(name = "CODIGO_CLIENTE")
