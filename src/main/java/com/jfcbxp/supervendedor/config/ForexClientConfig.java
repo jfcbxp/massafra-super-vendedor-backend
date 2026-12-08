@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 @Configuration
@@ -47,7 +48,11 @@ public class ForexClientConfig {
     public ReactiveHttpRequestInterceptor basicAuthInterceptor() {
         String authHeader = "Basic " + Base64.getEncoder()
                 .encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
-        return ReactiveHttpRequestInterceptors.addHeader("Authorization", authHeader);
+        return ReactiveHttpRequestInterceptors.from(request -> {
+            request.headers().keySet().removeIf(header -> header.equalsIgnoreCase("Authorization"));
+            request.headers().put("Authorization", List.of(authHeader));
+            return request;
+        });
     }
 
 
