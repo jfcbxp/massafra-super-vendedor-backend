@@ -20,7 +20,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	Local aReqItens := {}
 	Local cBody := ::GetContent()
 	Local cErro := ""
-	Local cFilial := ""
+	Local _cFil := ""
 	Local cCodigoCliente := ""
 	Local cLojaCliente := ""
 	Local cCodigoVendedor := ""
@@ -28,7 +28,6 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	Local oJson := JsonObject():New()
 	Local oResposta := JsonObject():New()
 	Local xResultadoJson := NIL
-	Local xEmpresaGetter := NIL
 	Local lFilialVazia := .F.
 	Local lClienteVazio := .F.
 	Local lLojaVazia := .F.
@@ -60,16 +59,12 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 		Return(.T.)
 	EndIf
 
-	xEmpresaGetter := oJson:GetJSonObject("empresa")
-	ConOut("[APIORC] empresa lookup: bracket=" + cValToChar(oJson["empresa"]) + ;
-			" getter=" + cValToChar(xEmpresaGetter) + ;
-			" bodyKeyPos=" + cValToChar(At('"empresa"', cBody)))
-	cFilial := AllTrim(xEmpresaGetter)
-	cCodigoCliente := AllTrim(oJson["codigoCliente"])
-	cLojaCliente := AllTrim(oJson["lojaCliente"])
-	cCodigoVendedor := AllTrim(oJson["codigoVendedor"])
+	_cFil := oJson["empresa"]
+	cCodigoCliente := oJson["codigoCliente"]
+	cLojaCliente := oJson["lojaCliente"]
+	cCodigoVendedor := oJson["codigoVendedor"]
 	aReqItens := oJson["itens"]
-	ConOut("[APIORC] Campos extraidos: empresa=" + cValToChar(cFilial) + ;
+	ConOut("[APIORC] Campos extraidos: empresa=" + _cFil + ;
 			" clientePreenchido=" + IIF(Empty(cCodigoCliente), "N", "S") + ;
 			" lojaPreenchida=" + IIF(Empty(cLojaCliente), "N", "S") + ;
 			" vendedorPreenchido=" + IIF(Empty(cCodigoVendedor), "N", "S") + ;
@@ -80,7 +75,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 		cLojaCliente := AllTrim(SuperGetMV("MV_LOJAPAD",, "01"))
 	EndIf
 
-	lFilialVazia := Empty(cFilial)
+	lFilialVazia := _cFil == ""
 	lClienteVazio := Empty(cCodigoCliente)
 	lLojaVazia := Empty(cLojaCliente)
 	lVendedorVazio := Empty(cCodigoVendedor)
@@ -88,11 +83,14 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 			" clienteVazio=" + IIF(lClienteVazio, "S", "N") + ;
 			" lojaVazia=" + IIF(lLojaVazia, "S", "N") + ;
 			" vendedorVazio=" + IIF(lVendedorVazio, "S", "N"))
+	ConOut("[APIORC] Filial allowlist: igual01=" + IIF(_cFil == "01", "S", "N") + ;
+			" igual08=" + IIF(_cFil == "08", "S", "N") + ;
+			" tamanho=" + cValToChar(Len(_cFil)))
 
 	If lFilialVazia .OR. lClienteVazio .OR. lLojaVazia .OR. lVendedorVazio
 		cErro := "Filial, cliente padrao e vendedor sao obrigatorios."
 		ConOut("[APIORC] Validacao ramo=campos_obrigatorios")
-	ElseIf cFilial != "01" .AND. cFilial != "08"
+	ElseIf !(_cFil == "01" .OR. _cFil == "08")
 		cErro := "Filial invalida."
 		ConOut("[APIORC] Validacao ramo=filial_invalida")
 	ElseIf Len(aReqItens) == 0 .OR. Len(aReqItens) > 50
@@ -101,13 +99,13 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	EndIf
 
 	If Empty(cErro)
-		cFilAnt := cFilial
+		cFilAnt := _cFil
 	EndIf
 
 	If Empty(cErro)
 		DbSelectArea("SA1")
 		SA1->(DbSetOrder(1))
-		If !SA1->(DbSeek(PadR(cFilial, TamSX3("A1_FILIAL")[1]) + ;
+		If !SA1->(DbSeek(PadR(_cFil, TamSX3("A1_FILIAL")[1]) + ;
 				PadR(cCodigoCliente, TamSX3("A1_COD")[1]) + ;
 				PadR(cLojaCliente, TamSX3("A1_LOJA")[1])))
 			cErro := "Cliente nao encontrado na filial informada."
@@ -119,7 +117,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	If Empty(cErro)
 		DbSelectArea("SA3")
 		SA3->(DbSetOrder(1))
-		If !SA3->(DbSeek(PadR(cFilial, TamSX3("A3_FILIAL")[1]) + ;
+		If !SA3->(DbSeek(PadR(_cFil, TamSX3("A3_FILIAL")[1]) + ;
 				PadR(cCodigoVendedor, TamSX3("A3_COD")[1])))
 			cErro := "Vendedor nao encontrado na filial informada."
 		EndIf
@@ -196,7 +194,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 		AAdd(aParcelas[Len(aParcelas)], {"L4_NUMCART", " ", NIL})
 		AAdd(aParcelas[Len(aParcelas)], {"L4_FORMAID", " ", NIL})
 
-		AAdd(aCab, {"LQ_FILIAL", PadR(cFilial, TamSX3("LQ_FILIAL")[1]), NIL})
+		AAdd(aCab, {"LQ_FILIAL", PadR(_cFil, TamSX3("LQ_FILIAL")[1]), NIL})
 		AAdd(aCab, {"LQ_VEND", PadR(cCodigoVendedor, TamSX3("A3_COD")[1]), NIL})
 		AAdd(aCab, {"LQ_CLIENTE", SA1->A1_COD, NIL})
 		AAdd(aCab, {"LQ_LOJA", SA1->A1_LOJA, NIL})
