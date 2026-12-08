@@ -10,6 +10,11 @@ import com.jfcbxp.supervendedor.exeption.BusinessException;
 import com.jfcbxp.supervendedor.repository.ClienteRepository;
 import com.jfcbxp.supervendedor.repository.ProdutoProjection;
 import com.jfcbxp.supervendedor.repository.ProdutoRepository;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshot;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshotService;
+import com.jfcbxp.supervendedor.dto.response.ClienteResponse;
+import com.jfcbxp.supervendedor.dto.response.ProdutoResponse;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +26,7 @@ import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -40,11 +46,14 @@ class OrcamentoServiceImplTest {
     @Mock
     private OrcamentoClient client;
 
+    @Mock
+    private CatalogSnapshotService catalogSnapshotService;
+
     private OrcamentoServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new OrcamentoServiceImpl(clienteRepository, produtoRepository, client);
+        service = new OrcamentoServiceImpl(clienteRepository, produtoRepository, catalogSnapshotService, client);
     }
 
     @Test
@@ -128,7 +137,6 @@ class OrcamentoServiceImplTest {
     @Test
     void rejectsDuplicateProductsBeforeCallingProtheus() {
         OrcamentoRequest request = request("P001", "P001");
-        when(clienteRepository.findFirstByCodigoAndLoja("C001", "01")).thenReturn(new Cliente());
 
         StepVerifier.create(service.criar("V001", request))
                 .expectError(BusinessException.class)
@@ -149,6 +157,32 @@ class OrcamentoServiceImplTest {
 
         verify(produtoRepository, never()).buscarPorCodigos(any());
         verify(client, never()).criar(any(ProtheusOrcamentoRequest.class));
+    }
+
+    @Test
+    void createsQuoteUsingSnapshotWhenDatabaseIsUnavailable() {
+        when(clienteRepository.findFirstByCodigoAndLoja("C001", "01"))
+                .thenThrow(new DataAccessResourceFailureException("SQL indisponível"));
+        ClienteResponse customer = ClienteResponse.builder().codigo("C001").loja("01").build();
+        ProdutoResponse product = ProdutoResponse.builder()
+                .codigo("P001")
+                .fatorVenda(new BigDecimal("1.68"))
+                .build();
+        when(catalogSnapshotService.getSnapshot()).thenReturn(Optional.of(new CatalogSnapshot(
+                List.of(new CatalogSnapshot.CachedProduct(product, "produto p001", true)),
+                List.of(customer),
+                java.time.Instant.parse("2025-01-01T06:00:00Z")
+        )));
+        when(client.criar(any(ProtheusOrcamentoRequest.class)))
+                .thenReturn(Mono.just(OrcamentoResponse.builder().sucesso(true).numero("000125").build()));
+
+        StepVerifier.create(service.criar("V001", request("P001")))
+                .assertNext(response -> assertEquals("000125", response.getNumero()))
+                .verifyComplete();
+
+        ArgumentCaptor<ProtheusOrcamentoRequest> captor = ArgumentCaptor.forClass(ProtheusOrcamentoRequest.class);
+        verify(client).criar(captor.capture());
+        assertEquals(new BigDecimal("1.68"), captor.getValue().getItens().get(0).getQuantidade());
     }
 
     private OrcamentoRequest request(String... productCodes) {

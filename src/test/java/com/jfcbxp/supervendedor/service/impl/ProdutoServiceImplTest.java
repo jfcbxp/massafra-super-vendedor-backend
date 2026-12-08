@@ -4,6 +4,10 @@ import com.jfcbxp.supervendedor.exeption.BusinessException;
 import com.jfcbxp.supervendedor.repository.ProdutoBuscaProjection;
 import com.jfcbxp.supervendedor.repository.ProdutoEstoqueProjection;
 import com.jfcbxp.supervendedor.repository.ProdutoRepository;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshot;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshotService;
+import com.jfcbxp.supervendedor.dto.response.ProdutoResponse;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.Test;
@@ -15,6 +19,7 @@ import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +29,9 @@ import static org.mockito.Mockito.when;
 class ProdutoServiceImplTest {
     @Mock
     private ProdutoRepository repository;
+
+    @Mock
+    private CatalogSnapshotService catalogSnapshotService;
 
     @InjectMocks
     private ProdutoServiceImpl service;
@@ -195,5 +203,25 @@ class ProdutoServiceImplTest {
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any()
         );
+    }
+
+    @Test
+    void searchesPartialProductTermsFromSnapshotWhenDatabaseIsUnavailable() {
+        when(repository.buscarPorPesquisa("anel", PageRequest.of(0, 10)))
+                .thenThrow(new DataAccessResourceFailureException("SQL indisponível"));
+        ProdutoResponse product = ProdutoResponse.builder().codigo("P001").descricao("Anel dourado").build();
+        CatalogSnapshot snapshot = new CatalogSnapshot(
+                List.of(new CatalogSnapshot.CachedProduct(product, "anel dourado ref-1", true)),
+                List.of(),
+                java.time.Instant.parse("2025-01-01T06:00:00Z")
+        );
+        when(catalogSnapshotService.getSnapshot()).thenReturn(Optional.of(snapshot));
+
+        StepVerifier.create(service.buscarPorPesquisa(" anel ", 0, 10))
+                .assertNext(page -> {
+                    org.junit.jupiter.api.Assertions.assertEquals(1, page.totalElements());
+                    org.junit.jupiter.api.Assertions.assertEquals("P001", page.content().get(0).getCodigo());
+                })
+                .verifyComplete();
     }
 }

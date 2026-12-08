@@ -62,6 +62,49 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
 
     @Query(value = """
             SELECT
+                P.CODIGO AS codigo,
+                P.DESCRICAO AS descricao,
+                P.UNIDADE AS unidade,
+                P.PRECO_TABELA AS preco,
+                P.CODIGO_BARRAS AS codigoBarras,
+                P.FATOR_VENDA AS fatorVenda,
+                P.REFERENCIA AS referencia,
+                P.MARCA AS marca,
+                P.CURVA AS curva,
+                P.PRECO_SALDAO AS precoSaldao,
+                P.PRECO_AVISTA AS precoAvista,
+                P.PRECO_PROMOCIONAL AS precoPromocional,
+                P.ESTOQUE_LOJA AS estoqueLoja,
+                P.ESTOQUE_GALPAO AS estoqueGalpao,
+                P.ESTOQUE_CMASSAFRA AS estoqueCMassafra,
+                P.PESQUISA AS pesquisa,
+                CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM dbo.SB1010 B1
+                    INNER JOIN dbo.SB0010 B0
+                        ON B0.B0_COD = B1.B1_COD
+                        AND B0.D_E_L_E_T_ = ' '
+                    WHERE RTRIM(B1.B1_COD) = P.CODIGO
+                        AND B1.D_E_L_E_T_ = ' '
+                        AND B1.B1_LOCPAD <> '99'
+                        AND B0.B0_PRV1 > 0
+                ) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS disponivelOrcamento
+            FROM dbo.SUPER_VENDEDOR_PRODUTOS P
+            WHERE P.PRECO_TABELA > 0
+                AND EXISTS (
+                    SELECT 1
+                    FROM dbo.SB1010 B1
+                    WHERE RTRIM(B1.B1_COD) = P.CODIGO
+                        AND B1.D_E_L_E_T_ = ''
+                        AND B1.B1_TIPO IN ('PA', 'ME')
+                        AND B1.B1_MSBLQL <> '1'
+                )
+            ORDER BY P.DESCRICAO, P.CODIGO
+            """, nativeQuery = true)
+    List<ProdutoCatalogProjection> buscarTodosParaCache();
+
+    @Query(value = """
+            SELECT
                 CODIGO AS codigo,
                 EMPRESA AS empresa,
                 ARMAZEM AS armazem,
@@ -73,6 +116,19 @@ public interface ProdutoRepository extends JpaRepository<Produto, Integer> {
             ORDER BY EMPRESA, ARMAZEM
             """, nativeQuery = true)
     List<ProdutoEstoqueProjection> buscarEstoquesPorCodigos(@Param("codigos") Collection<String> codigos);
+
+    @Query(value = """
+            SELECT
+                CODIGO AS codigo,
+                EMPRESA AS empresa,
+                ARMAZEM AS armazem,
+                FISICO AS fisico,
+                RESERVADO AS reservado,
+                DISPONIVEL AS disponivel
+            FROM dbo.SUPER_VENDEDOR_ESTOQUE_PRODUTOS
+            ORDER BY EMPRESA, ARMAZEM
+            """, nativeQuery = true)
+    List<ProdutoEstoqueProjection> buscarTodosEstoquesParaCache();
 
     @Query(value = """
             SELECT

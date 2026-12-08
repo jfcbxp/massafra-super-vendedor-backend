@@ -4,6 +4,9 @@ import com.jfcbxp.supervendedor.domain.Cliente;
 import com.jfcbxp.supervendedor.dto.response.ClienteResponse;
 import com.jfcbxp.supervendedor.exeption.BusinessException;
 import com.jfcbxp.supervendedor.repository.ClienteRepository;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshot;
+import com.jfcbxp.supervendedor.service.catalog.CatalogSnapshotService;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +20,7 @@ import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -30,6 +34,9 @@ class ClienteServiceImplTest {
 
     @Mock
     private ModelMapper mapper;
+
+    @Mock
+    private CatalogSnapshotService catalogSnapshotService;
 
     @InjectMocks
     private ClienteServiceImpl service;
@@ -136,5 +143,55 @@ class ClienteServiceImplTest {
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any()
         );
+    }
+
+    @Test
+    void searchesPartialCustomerNamesFromSnapshotWhenDatabaseIsUnavailable() {
+        when(repository.findPageByPesquisa("Silva", PageRequest.of(1, 1)))
+                .thenThrow(new DataAccessResourceFailureException("SQL indisponível"));
+        ClienteResponse ana = ClienteResponse.builder().codigo("C001").nome("Ana Silva").build();
+        ClienteResponse bruno = ClienteResponse.builder().codigo("C002").nome("Bruno Silva").build();
+        ClienteResponse unrelated = ClienteResponse.builder().codigo("C003").nome("Carla Souza").build();
+        when(catalogSnapshotService.getSnapshot()).thenReturn(Optional.of(new CatalogSnapshot(
+                List.of(),
+                List.of(bruno, unrelated, ana),
+                java.time.Instant.parse("2025-01-01T06:00:00Z")
+        )));
+
+        StepVerifier.create(service.buscarClientePaginado("Silva", 1, 1))
+                .assertNext(page -> {
+                    org.junit.jupiter.api.Assertions.assertEquals(2, page.totalElements());
+                    org.junit.jupiter.api.Assertions.assertEquals("C002", page.content().get(0).getCodigo());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void searchesCustomerDocumentsFromSnapshotWhenDatabaseIsUnavailable() {
+        PageRequest pageRequest = PageRequest.of(0, 10);
+        when(repository.findByDocumento("12345678901", pageRequest))
+                .thenThrow(new DataAccessResourceFailureException("SQL indisponível"));
+        ClienteResponse matching = ClienteResponse.builder()
+                .codigo("C001")
+                .cgc("123.456.789-01")
+                .nome("Ana Silva")
+                .build();
+        ClienteResponse other = ClienteResponse.builder()
+                .codigo("C002")
+                .cgc("987.654.321-00")
+                .nome("Bruno Silva")
+                .build();
+        when(catalogSnapshotService.getSnapshot()).thenReturn(Optional.of(new CatalogSnapshot(
+                List.of(),
+                List.of(other, matching),
+                java.time.Instant.parse("2025-01-01T06:00:00Z")
+        )));
+
+        StepVerifier.create(service.buscarPorDocumento("123.456.789-01", 0, 10))
+                .assertNext(page -> {
+                    org.junit.jupiter.api.Assertions.assertEquals(1, page.totalElements());
+                    org.junit.jupiter.api.Assertions.assertEquals("C001", page.content().get(0).getCodigo());
+                })
+                .verifyComplete();
     }
 }
