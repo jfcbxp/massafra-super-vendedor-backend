@@ -1,0 +1,38 @@
+spring:
+  data:
+    redis:
+      database: 0
+      url: ${REDIS_HOST}
+      password: ${REDIS_PASSWORD}
+      timeout: 60000
+  datasource:
+    url: "jdbc:sqlserver://${MSSQLDB_HOST}:${MSSQLDB_PORT:1433};databaseName=${MSSQLDB_DBNAME};trustServerCertificate=false;encrypt=false;"
+    username: ${MSSQLDB_USERNAME}
+    password: ${MSSQLDB_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  jpa:
+    database-platform: org.hibernate.dialect.SQLServerDialect
+  webflux:
+    base-path: /super-vendedor
+
+server:
+  port: 9191
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+
+springbootwebfluxjjwt:
+  password:
+    encoder:
+      secret: ${PASSWORD_HASH_SECRET}
+      iteration: 33
+      keylength: 256
+  jjwt:
+    secret: ${JWT_SIGNING_SECRET}
+    expiration: 43200
+
+protheus:
+  url: ${BASE_PROTHEUS_URL}
+  user: ${BASE_PROTHEUS_USER}
+  pass: ${BASE_PROTHEUS_PASS}
