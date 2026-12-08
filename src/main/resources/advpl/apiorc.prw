@@ -105,7 +105,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	If Empty(cErro)
 		DbSelectArea("SA1")
 		SA1->(DbSetOrder(1))
-		If !SA1->(DbSeek(PadR(_cFil, TamSX3("A1_FILIAL")[1]) + ;
+		If !SA1->(DbSeek(XFILIAL("SA1") + ;
 				PadR(cCodigoCliente, TamSX3("A1_COD")[1]) + ;
 				PadR(cLojaCliente, TamSX3("A1_LOJA")[1])))
 			cErro := "Cliente nao encontrado na filial informada."
@@ -117,7 +117,7 @@ WSMETHOD POST CRIORC WSSERVICE APIORC
 	If Empty(cErro)
 		DbSelectArea("SA3")
 		SA3->(DbSetOrder(1))
-		If !SA3->(DbSeek(PadR(_cFil, TamSX3("A3_FILIAL")[1]) + ;
+		If !SA3->(DbSeek(XFILIAL("SA3") + ;
 				PadR(cCodigoVendedor, TamSX3("A3_COD")[1])))
 			cErro := "Vendedor nao encontrado na filial informada."
 		EndIf
